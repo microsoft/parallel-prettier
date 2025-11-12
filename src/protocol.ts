@@ -25,6 +25,7 @@ export const enum WorkerMode {
 export interface IInitializationMessage {
   type: MessageType.WorkerInitialization;
   mode: WorkerMode.Write;
+  ignoreUnknown?: boolean;
 }
 
 /**
@@ -82,4 +83,5 @@ export interface IOptions {
   quiet: boolean;
   files: string[];
   ignorePath: string;
+  ignoreUnknown?: boolean;
 }
