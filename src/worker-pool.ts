@@ -83,6 +83,7 @@ export class WorkerPool {
         ? WorkerMode.Write
         : WorkerMode.Print,
       type: MessageType.WorkerInitialization,
+      ignoreUnknown: this.options.ignoreUnknown,
     } as IInitializationMessage);
   }
 }

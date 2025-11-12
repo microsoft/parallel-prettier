@@ -21,6 +21,7 @@ function startMaster() {
     .option('--concurrency [value]', 'Maximum concurrency', String(cpus().length))
     .option('-q, --quiet', 'If set, pprettier will not output progress')
     .option('--ignore-path [value]', 'Path to an ignore file', '.prettierignore')
+    .option('--ignore-unknown', 'Ignore unknown options in config files')
     .version(`@mixer/parallel-prettier version ${version} / prettier version ${prettier.version}`)
     .parse(process.argv);
 
@@ -33,6 +34,7 @@ function startMaster() {
     quiet: opts.quiet,
     write: opts.write,
     ignorePath: opts.ignorePath,
+    ignoreUnknown: opts.ignoreUnknown,
   });
 }
 

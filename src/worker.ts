@@ -42,6 +42,7 @@ function runFormatting(
         formatted = await prettier.format(contents, {
           ...(await prettier.resolveConfig(file.path)),
           filepath: file.path,
+          ...(settings.ignoreUnknown !== undefined && { ignoreUnknown: settings.ignoreUnknown }),
         });
       } catch (e) {
         process.stderr.write('\r\n' + inspect(e) + '\r\n');
