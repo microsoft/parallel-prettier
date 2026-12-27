@@ -5,19 +5,27 @@
 import * as globStream from 'glob-stream';
 import ignore, { Ignore } from 'ignore';
 import { Observable } from 'rxjs';
-import { bufferCount, mergeMap } from 'rxjs/operators';
+import { bufferCount, filter, mergeMap } from 'rxjs/operators';
 import { promises as fs } from 'fs';
 
 import { ProgressReporter } from './progress-reporter';
-import { IOptions } from './protocol';
+import { IDiscoveredFile, IOptions } from './protocol';
 import { WorkerPool } from './worker-pool';
 import { relative } from 'path';
+import { getFileInfo } from 'prettier';
 
 const bufferSize = 50;
 
 function runGlobs(files: string[], ignore: Ignore) {
-  return new Observable<string>((subscriber) => {
-    const stream = globStream(files, { nodir: true, dot: true });
+  const isCwd = (file: string) => file === '.' || file === './';
+  const scanDirectory = files.some(isCwd);
+  const patterns = files.map((file) => (isCwd(file) ? '**/*' : file));
+  const matches = new Observable<IDiscoveredFile>((subscriber) => {
+    const stream = globStream(patterns, {
+      nodir: true,
+      dot: true,
+      ignore: scanDirectory ? ['**/{node_modules,.git,.hg,.svn,.jj}/**'] : [],
+    });
     stream.addListener('data', (data) => {
       if (!ignore.ignores(relative(data.cwd, data.path))) {
         subscriber.next(data);
@@ -27,6 +35,19 @@ function runGlobs(files: string[], ignore: Ignore) {
     stream.addListener('finish', () => subscriber.complete());
     stream.resume();
   });
+
+  if (!scanDirectory) return matches;
+
+  // A directory can contain unsupported files and links to files outside the project.
+  return matches.pipe(
+    mergeMap(async (file) => {
+      if (!(await fs.lstat(file.path)).isFile()) return undefined;
+      if (relative(file.path, await fs.realpath(file.path))) return undefined;
+      const info = await getFileInfo(file.path, { resolveConfig: false });
+      return info.inferredParser ? file : undefined;
+    }, bufferSize),
+    filter((file): file is IDiscoveredFile => file !== undefined),
+  );
 }
 
 async function getIgnore(ignorePath: string) {

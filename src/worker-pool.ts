@@ -6,6 +6,7 @@ import * as cluster from 'cluster';
 import { BehaviorSubject, fromEvent, Observable } from 'rxjs';
 import { filter, map, switchMap, take, tap } from 'rxjs/operators';
 import {
+  IDiscoveredFile,
   IFormatResults,
   IInitializationMessage,
   IOptions,
@@ -39,7 +40,7 @@ export class WorkerPool {
   /**
    * Schedules the given files to be formatted.
    */
-  public format(files: string[]): Observable<IFormatResults> {
+  public format(files: IDiscoveredFile[]): Observable<IFormatResults> {
     if (this.workers.length < this.options.concurrency) {
       this.spawnWorker();
     }
